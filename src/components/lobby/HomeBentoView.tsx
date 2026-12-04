@@ -63,6 +63,15 @@ interface WorldCardSpec {
   fallbackBg: string
 }
 
+/** Static covers keep the launcher rich when WebGL thumbnails are unavailable. */
+const STATIC_COVERS: Partial<Record<WorldPreviewKey, string>> = {
+  lobby: '/worlds/lobby.webp',
+  obby: '/worlds/obby.webp',
+  arena: '/worlds/arena.webp',
+  frisbee: '/worlds/frisbee.webp',
+  racing: '/worlds/kart.webp',
+}
+
 const WORLD_CARDS: WorldCardSpec[] = [
   {
     id: 'garden',
@@ -265,7 +274,7 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
   const isFeaturedObby = featured === 'obby'
   const isFeaturedArena = featured === 'arena'
   const isFeaturedFrisbee = featured === 'frisbee'
-  const featuredThumb = thumbs[featured]
+  const featuredThumb = thumbs[featured] ?? STATIC_COVERS[featured]
 
   const launchWorld = (world: WorldKind, roomId: string) => {
     onEnterWorld(world, roomId)
@@ -601,7 +610,7 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {filteredWorlds.map((world) => {
-              const thumb = world.cover ?? thumbs[world.id as WorldPreviewKey]
+              const thumb = world.cover ?? thumbs[world.id as WorldPreviewKey] ?? STATIC_COVERS[world.id as WorldPreviewKey]
               const title = lang === 'pl' ? world.titlePl : world.titleEn
               const tag = lang === 'pl' ? world.tagPl : world.tagEn
               const worldOnlineCount =

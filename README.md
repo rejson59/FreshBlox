@@ -4,14 +4,14 @@ Przeglądarkowy salon gier PL/EN: światy 3D (lobby, Parkour 500, Portal Arena, 
 
 ## Start lokalny
 
-Node **22.18+**, npm. Do Blok Brawl, Parkour, treningowego Turbo Kart oraz trzech gier solo (Fresh Garden, Pet Legends, Bloxy Tycoon) **nie potrzebujesz kluczy ani bazy**; launcher, Lobby 3D, Arena, Frisbee i funkcje kont wymagają logowania (Supabase). Niezalogowany gracz może wejść do **arkady gościa** przyciskiem „Graj” na ekranie logowania.
+Node **22.18+**, npm. Do Blok Brawl, Parkour, treningowego Turbo Kart oraz trzech gier solo (Fresh Garden, Pet Legends, Bloxy Tycoon) **nie potrzebujesz kluczy ani bazy**; launcher, Lobby 3D, Arena, Frisbee i funkcje kont wymagają logowania (Supabase). Niezalogowany gracz trafia od razu do **hubu gościa**: pełny launcher z kartami światów, lokalnym profilem, rankingiem demo i grami solo; ekran logowania otwiera przycisk „Zaloguj się”. Światy 3D pokazują wtedy bramkę z wyjaśnieniem, a awaryjne okładki `.webp` zastępują miniatury WebGL, gdy karta graficzna ich nie wyrenderuje.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-- `/` — ekran logowania z wejściem do arkady gościa, a po zalogowaniu launcher: hero z wybranym światem, karty światów (Fresh Garden, Pet Legends, Bloxy Tycoon, Lobby Główne, Parkour, Portal Arena, Frisbee King, Turbo Kart, Blok Brawl), zadania, ranking i karta gracza. Wyszukiwarka i kod pokoju w górnym pasku korzystają z rejestru `src/data/worlds.ts`. Wybór języka pozostaje w tej przeglądarce na urządzeniu.
+- `/` — dla gościa pełny launcher (hub gościa z lokalnym profilem i grami solo); po zalogowaniu launcher: hero z wybranym światem, karty światów (Fresh Garden, Pet Legends, Bloxy Tycoon, Lobby Główne, Parkour, Portal Arena, Frisbee King, Turbo Kart, Blok Brawl), zadania, ranking i karta gracza. Wyszukiwarka i kod pokoju w górnym pasku korzystają z rejestru `src/data/worlds.ts`. Wybór języka pozostaje w tej przeglądarce na urządzeniu.
 - `/?world=garden` — **Fresh Garden** (🌻): sadzenie, podlewanie (×2 wzrost), zbiory, pogoda (deszcz ×1.6, złota godzina +50% sprzedaży), 6 roślin, ulepszenia grządek/szybkości/konewki i poziomy XP.
 - `/?world=pets` — **Pet Legends** (🐾): 4 jaja, 12 pupili w 5 rzadkościach, ekipa 3 pupili, pasywny dochód, sprzedaż duplikatów i ulepszanie szczęścia.
 - `/?world=tycoon` — **Bloxy Tycoon** (🏭): klikacz, 7 maszyn, auto-klik i boost ×2, prestige z trwałym mnożnikiem.

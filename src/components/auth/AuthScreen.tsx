@@ -574,7 +574,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         {lang === 'pl' ? 'Chcesz tylko pograć?' : 'Just want to play?'}
                       </div>
                       <div className="text-[10px]" style={{ color: tokens.textSecondary }}>
-                        {lang === 'pl' ? '3 gry solo działają bez konta.' : '3 solo games work without an account.'}
+                        {lang === 'pl' ? 'Gry solo działają od razu, bez konta.' : 'Solo games work right away, no account needed.'}
                       </div>
                     </div>
                     <button

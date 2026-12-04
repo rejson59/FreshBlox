@@ -28,6 +28,7 @@ import {
 } from './data/brandTheme'
 import { cleanRoom, defaultRoom, gameIds, roomWorld } from './data/worlds'
 import { isSupabaseConfigured } from './lib/supabase'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { readLocal, saveLocal } from './platform/local'
 import { Lang, LOCALES } from './data/locales'
 import { getRankForXp, WorldKind } from './data/catalog'
@@ -92,8 +93,8 @@ const HomeBentoView = React.lazy(() =>
   import('./components/lobby/HomeBentoView').then((m) => ({ default: m.HomeBentoView })),
 )
 const BlokBrawl = React.lazy(() => import('./games/brawl/BlokBrawl'))
-const GuestArcade = React.lazy(() =>
-  import('./components/lobby/GuestArcade').then((m) => ({ default: m.GuestArcade })),
+const GuestHub = React.lazy(() =>
+  import('./components/lobby/GuestHub').then((m) => ({ default: m.GuestHub })),
 )
 const FreshGarden = React.lazy(() => import('./games/garden/FreshGarden'))
 const PetLegends = React.lazy(() => import('./games/pets/PetLegends'))
@@ -101,6 +102,7 @@ const BloxyTycoon = React.lazy(() => import('./games/tycoon/BloxyTycoon'))
 
 type AppView =
   | 'home'
+  | 'auth'
   | 'arcade'
   | 'duel'
   | 'garden'
@@ -406,6 +408,10 @@ export function App() {
     await signOut()
   }
 
+  const playGuestGame = (game: 'garden' | 'pets' | 'tycoon' | 'duel' | 'racing' | 'obby') => {
+    if (game === 'obby') setActiveRoomId(defaultRoom('obby'))
+    setView(game)
+  }
   const returnToHub = () => {
     exitGameFullscreen()
     // Drop stale invite parameters so refreshing the hub doesn't rejoin the old room.
@@ -441,11 +447,12 @@ export function App() {
     return <BlokBrawl lang={lang} name={null} theme={mode} onBack={returnToHub} />
   if (!authUser && view === 'arcade')
     return (
-      <GuestArcade
+      <GuestHub
         lang={lang}
-        onPlay={(game) => setView(game)}
-        onSignIn={() => setView('home')}
+        onPlay={playGuestGame}
+        onSignIn={() => setView('auth')}
         onToggleLang={toggleLang}
+        accountAvailable={isSupabaseConfigured}
       />
     )
   if (!authUser && view === 'garden') return <FreshGarden lang={lang} onBack={returnToHub} />
@@ -470,42 +477,18 @@ export function App() {
       onBuyAndEquip={()=>false} onBuyBundle={()=>false} onSkinChange={()=>{}} onChatSent={()=>{}} onEmoteUsed={()=>{}} onJumpPadUsed={()=>{}}
       onStageReached={(stage,ms,full)=>setPractice(p=>({stage,best:Math.max(p.best,stage),completions:p.completions+Number(countFinish(stage,ms,!!full,p.completions))}))}
       onSetCurrentStage={stage=>setPractice(p=>({...p,stage:Math.min(p.best,stage)}))} />
-  if (!authUser && !isSupabaseConfigured)
+  // Guests browse the whole platform: solo games play immediately, account-only areas show a gate.
+  if (!authUser && view !== 'auth')
     return (
-      <main className="grid min-h-dvh place-items-center bg-[#050C1B] p-6 text-center text-white">
-        <div className="max-w-sm">
-          <h1 className="font-display text-2xl font-bold">
-            {lang === 'pl' ? 'Podgląd bez kont' : 'Preview without accounts'}
-          </h1>
-          <p className="my-4 text-sm text-slate-300">
-            {lang === 'pl'
-              ? 'W tym podglądzie usługa kont nie jest skonfigurowana. Bez logowania pozostają gry solo.'
-              : 'Accounts are not configured in this preview. Solo games remain available without signing in.'}
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <a className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black" href="/?room=KART-1">
-              Turbo Kart
-            </a>
-            <a className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black" href="/?room=OBBY-1">
-              Parkour
-            </a>
-            <button type="button" className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black" onClick={() => setView('duel')}>
-              Blok Brawl
-            </button>
-            <button type="button" className="rounded-lg bg-emerald-400 px-4 py-2 font-bold text-black" onClick={() => setView('garden')}>
-              🌻 Fresh Garden
-            </button>
-            <button type="button" className="rounded-lg bg-purple-400 px-4 py-2 font-bold text-black" onClick={() => setView('pets')}>
-              🐾 Pet Legends
-            </button>
-            <button type="button" className="rounded-lg bg-amber-400 px-4 py-2 font-bold text-black" onClick={() => setView('tycoon')}>
-              🏭 Bloxy Tycoon
-            </button>
-          </div>
-        </div>
-      </main>
+      <GuestHub
+        lang={lang}
+        onPlay={playGuestGame}
+        onSignIn={() => setView('auth')}
+        onToggleLang={toggleLang}
+        accountAvailable={isSupabaseConfigured}
+      />
     )
-  // Home, social play, direct invites and all account features sit behind the authentication gate.
+  // Accounts, social play and invites sit behind the authentication screen on request.
   if (!authUser) {
     return (
       <AuthScreen
@@ -1246,6 +1229,7 @@ export function App() {
         {/* Scrollable Full-Width Platform Content Area */}
         <main className="min-h-0 flex-1 overflow-y-auto overflow-x-clip pb-16 lg:pb-0">
           {view === 'home' && (
+            <ErrorBoundary lang={lang}>
             <HomeBentoView
               profile={profile}
               mode={mode}
@@ -1263,6 +1247,7 @@ export function App() {
               onClaimQuest={claimQuest}
               onFetchLeaderboard={fetchObbyLeaderboard}
             />
+            </ErrorBoundary>
           )}
 
           {view === 'avatar' && (

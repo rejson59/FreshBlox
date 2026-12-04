@@ -904,9 +904,13 @@ export function useWorldThumbnails(): WorldThumbnailMap {
       return
     }
     let alive = true
-    generateWorldThumbnails().then((res) => {
-      if (alive) setThumbs(res)
-    })
+    generateWorldThumbnails()
+      .then((res) => {
+        if (alive) setThumbs(res)
+      })
+      .catch(() => {
+        // WebGL unavailable (preview, old GPU) — launcher keeps its static covers.
+      })
     return () => {
       alive = false
     }
