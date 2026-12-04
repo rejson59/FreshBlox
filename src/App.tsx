@@ -28,6 +28,7 @@ import {
 } from './data/brandTheme'
 import { cleanRoom, defaultRoom, gameIds, roomWorld } from './data/worlds'
 import { isSupabaseConfigured } from './lib/supabase'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { readLocal, saveLocal } from './platform/local'
 import { Lang, LOCALES } from './data/locales'
 import { getRankForXp, WorldKind } from './data/catalog'
@@ -92,10 +93,21 @@ const HomeBentoView = React.lazy(() =>
   import('./components/lobby/HomeBentoView').then((m) => ({ default: m.HomeBentoView })),
 )
 const BlokBrawl = React.lazy(() => import('./games/brawl/BlokBrawl'))
+const GuestHub = React.lazy(() =>
+  import('./components/lobby/GuestHub').then((m) => ({ default: m.GuestHub })),
+)
+const FreshGarden = React.lazy(() => import('./games/garden/FreshGarden'))
+const PetLegends = React.lazy(() => import('./games/pets/PetLegends'))
+const BloxyTycoon = React.lazy(() => import('./games/tycoon/BloxyTycoon'))
 
 type AppView =
   | 'home'
+  | 'auth'
+  | 'arcade'
   | 'duel'
+  | 'garden'
+  | 'pets'
+  | 'tycoon'
   | 'world'
   | 'obby'
   | 'arena'
@@ -110,13 +122,26 @@ type AppView =
 const worldView = (id: WorldKind): AppView => (id === 'lobby' ? 'world' : id)
 const viewWorld = (view: AppView): WorldKind | null =>
   view === 'world' ? 'lobby' : gameIds.includes(view as WorldKind) ? (view as WorldKind) : null
+const SOLO_SLUGS: Record<string, AppView> = {
+  duel: 'duel',
+  garden: 'garden',
+  pets: 'pets',
+  tycoon: 'tycoon',
+}
 function getInitialLaunchFromUrl(): { view: AppView; roomId: string; hasInvite: boolean } {
   const params = new URLSearchParams(window.location.search)
   const slug = params.get('world')?.toLowerCase()
-  if (slug === 'duel' || window.location.hash === '#duel')
-    return { view: 'duel', roomId: 'BRAWL-1', hasInvite: false }
-  const requested = (slug === 'parkour' ? 'obby' : slug) as WorldKind
+  const hash = window.location.hash.replace('#', '').toLowerCase()
+  const solo = SOLO_SLUGS[slug ?? ''] ?? SOLO_SLUGS[hash]
+  if (solo) return { view: solo, roomId: solo === 'duel' ? 'BRAWL-1' : 'SOLO-1', hasInvite: false }
   const room = cleanRoom(params.get('room') ?? '')
+  // room codes for solo games: GARDEN-1, PETS-1, TYCOON-1, BRAWL-1
+  const prefix = room.split('-')[0]
+  if (prefix === 'GARDEN') return { view: 'garden', roomId: room, hasInvite: true }
+  if (prefix === 'PETS') return { view: 'pets', roomId: room, hasInvite: true }
+  if (prefix === 'TYCOON') return { view: 'tycoon', roomId: room, hasInvite: true }
+  if (prefix === 'BRAWL') return { view: 'duel', roomId: room, hasInvite: true }
+  const requested = (slug === 'parkour' ? 'obby' : slug) as WorldKind
   if (!room && !gameIds.includes(requested))
     return { view: 'home', roomId: 'PUBLIC-1', hasInvite: false }
   const world = gameIds.includes(requested) ? requested : roomWorld(room)
@@ -383,6 +408,10 @@ export function App() {
     await signOut()
   }
 
+  const playGuestGame = (game: 'garden' | 'pets' | 'tycoon' | 'duel' | 'racing' | 'obby') => {
+    if (game === 'obby') setActiveRoomId(defaultRoom('obby'))
+    setView(game)
+  }
   const returnToHub = () => {
     exitGameFullscreen()
     // Drop stale invite parameters so refreshing the hub doesn't rejoin the old room.
@@ -416,6 +445,19 @@ export function App() {
   // Guest practice never receives the account profile, network channels, purchases or rewards.
   if (!authUser && view === 'duel')
     return <BlokBrawl lang={lang} name={null} theme={mode} onBack={returnToHub} />
+  if (!authUser && view === 'arcade')
+    return (
+      <GuestHub
+        lang={lang}
+        onPlay={playGuestGame}
+        onSignIn={() => setView('auth')}
+        onToggleLang={toggleLang}
+        accountAvailable={isSupabaseConfigured}
+      />
+    )
+  if (!authUser && view === 'garden') return <FreshGarden lang={lang} onBack={returnToHub} />
+  if (!authUser && view === 'pets') return <PetLegends lang={lang} onBack={returnToHub} />
+  if (!authUser && view === 'tycoon') return <BloxyTycoon lang={lang} onBack={returnToHub} />
   if (!authUser && view === 'racing')
     return (
       <RacingWorld
@@ -435,43 +477,25 @@ export function App() {
       onBuyAndEquip={()=>false} onBuyBundle={()=>false} onSkinChange={()=>{}} onChatSent={()=>{}} onEmoteUsed={()=>{}} onJumpPadUsed={()=>{}}
       onStageReached={(stage,ms,full)=>setPractice(p=>({stage,best:Math.max(p.best,stage),completions:p.completions+Number(countFinish(stage,ms,!!full,p.completions))}))}
       onSetCurrentStage={stage=>setPractice(p=>({...p,stage:Math.min(p.best,stage)}))} />
-  if (!authUser && !isSupabaseConfigured)
+  // Guests browse the whole platform: solo games play immediately, account-only areas show a gate.
+  if (!authUser && view !== 'auth')
     return (
-      <main className="grid min-h-dvh place-items-center bg-[#050C1B] p-6 text-center text-white">
-        <div className="max-w-sm">
-          <h1 className="font-display text-2xl font-bold">
-            {lang === 'pl' ? 'Podgląd bez kont' : 'Preview without accounts'}
-          </h1>
-          <p className="my-4 text-sm text-slate-300">
-            {lang === 'pl'
-              ? 'W tym podglądzie usługa kont nie jest skonfigurowana. Bez logowania pozostają gry solo.'
-              : 'Accounts are not configured in this preview. Solo games remain available without signing in.'}
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <a className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black" href="/?room=KART-1">
-              Turbo Kart
-            </a>
-            <a className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black" href="/?room=OBBY-1">
-              Parkour
-            </a>
-            <button
-              type="button"
-              className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black"
-              onClick={() => setView('duel')}
-            >
-              Blok Brawl
-            </button>
-          </div>
-        </div>
-      </main>
+      <GuestHub
+        lang={lang}
+        onPlay={playGuestGame}
+        onSignIn={() => setView('auth')}
+        onToggleLang={toggleLang}
+        accountAvailable={isSupabaseConfigured}
+      />
     )
-  // Home, social play, direct invites and all account features sit behind the authentication gate.
+  // Accounts, social play and invites sit behind the authentication screen on request.
   if (!authUser) {
     return (
       <AuthScreen
         mode={mode}
         lang={lang}
         pendingInviteRoom={privateJoinCode || (viewWorld(view) ? activeRoomId : null)}
+        onGuestPlay={() => setView('arcade')}
         onChangeMode={setMode}
         onToggleLang={toggleLang}
         onCheckDeviceAllowed={checkDeviceRegistrationAllowed}
@@ -488,6 +512,7 @@ export function App() {
       setActiveRoomId(roomId || defaultRoom(world))
       if (isTouchMobileDevice()) enterGameFullscreenLandscape()
     } else if (isIn3DGame) exitGameFullscreen()
+    if (SOLO_SLUGS[nextView]) exitGameFullscreen()
     setView(nextView)
   }
   const handleEnterWorld = (world: WorldKind, roomId: string) => {
@@ -645,6 +670,9 @@ export function App() {
   // Fullscreen 3D World Mode (zero shell chrome — 100% gameplay viewport)
   if (view === 'duel')
     return <BlokBrawl lang={lang} name={profile.username} theme={mode} onBack={returnToHub} />
+  if (view === 'garden') return <FreshGarden lang={lang} onBack={returnToHub} />
+  if (view === 'pets') return <PetLegends lang={lang} onBack={returnToHub} />
+  if (view === 'tycoon') return <BloxyTycoon lang={lang} onBack={returnToHub} />
 
   if (isIn3DGame) {
     return (
@@ -1201,6 +1229,7 @@ export function App() {
         {/* Scrollable Full-Width Platform Content Area */}
         <main className="min-h-0 flex-1 overflow-y-auto overflow-x-clip pb-16 lg:pb-0">
           {view === 'home' && (
+            <ErrorBoundary lang={lang}>
             <HomeBentoView
               profile={profile}
               mode={mode}
@@ -1212,11 +1241,13 @@ export function App() {
               onOpenPrivateRoom={handleOpenPrivateRoom}
               onEnterWorld={handleEnterWorld}
               onOpenDuel={() => navigateView('duel')}
+              onOpenSolo={(solo) => navigateView(solo)}
               onOpenAvatar={() => navigateView('avatar')}
               onOpenProfile={() => navigateView('social')}
               onClaimQuest={claimQuest}
               onFetchLeaderboard={fetchObbyLeaderboard}
             />
+            </ErrorBoundary>
           )}
 
           {view === 'avatar' && (

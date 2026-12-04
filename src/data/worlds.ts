@@ -1,8 +1,8 @@
 import type { WorldKind } from './catalog'
 import type { Lang } from './locales'
 
-export type WorldId = WorldKind | 'duel'
-export type Genre = 'parkour' | 'racing' | 'action' | 'social'
+export type WorldId = WorldKind | 'duel' | 'garden' | 'pets' | 'tycoon'
+export type Genre = 'parkour' | 'racing' | 'action' | 'social' | 'simulator' | 'tycoon'
 type Text = Record<Lang, string>
 export interface World {
   id: WorldId
@@ -20,6 +20,8 @@ export const genres: Record<Genre, Text> = {
   racing: { pl: 'Wyścigi', en: 'Racing' },
   action: { pl: 'Akcja', en: 'Action' },
   social: { pl: 'Społecznościowe', en: 'Social' },
+  simulator: { pl: 'Symulatory', en: 'Simulators' },
+  tycoon: { pl: 'Tycoon / Idle', en: 'Tycoon / Idle' },
 }
 const name = (s: string) => ({ pl: s, en: s })
 export const worlds: Record<WorldId, World> = {
@@ -93,6 +95,48 @@ export const worlds: Record<WorldId, World> = {
     },
     detail: { pl: 'PvP 1 na 1', en: '1v1 PvP' },
   },
+  garden: {
+    id: 'garden',
+    name: name('Fresh Garden'),
+    genre: 'simulator',
+    cover: '/worlds/garden.webp',
+    accent: '#4ade80',
+    room: 'GARDEN-1',
+    multiplayer: false,
+    summary: {
+      pl: 'Sadź, podlewaj i zbieraj plony jak w Grow a Garden! 6 roślin, pogoda, ulepszenia i złote jabłka.',
+      en: 'Plant, water and harvest like Grow a Garden! 6 crops, weather events, upgrades and golden apples.',
+    },
+    detail: { pl: 'Farma · Solo', en: 'Farming · Solo' },
+  },
+  pets: {
+    id: 'pets',
+    name: name('Pet Legends'),
+    genre: 'simulator',
+    cover: '/worlds/pets.webp',
+    accent: '#c4b5fd',
+    room: 'PETS-1',
+    multiplayer: false,
+    summary: {
+      pl: 'Wylęgaj jaja, zbieraj pupile od zwykłych po mityczne i zarabiaj pasywnie jak w Pet Simulator!',
+      en: 'Hatch eggs, collect pets from common to mythic and earn passively like Pet Simulator!',
+    },
+    detail: { pl: 'Kolekcja · Solo', en: 'Collection · Solo' },
+  },
+  tycoon: {
+    id: 'tycoon',
+    name: name('Bloxy Tycoon'),
+    genre: 'tycoon',
+    cover: '/worlds/tycoon.webp',
+    accent: '#fbbf24',
+    room: 'TYCOON-1',
+    multiplayer: false,
+    summary: {
+      pl: 'Buduj fabrykę, kupuj maszyny i odblokowuj prestige. Klasyczny tycoon w stylu Roblox!',
+      en: 'Build your factory, buy machines and unlock prestige. A classic Roblox-style tycoon!',
+    },
+    detail: { pl: 'Idle · Solo', en: 'Idle · Solo' },
+  },
   lobby: {
     id: 'lobby',
     name: { pl: 'Lobby Główne', en: 'Main Lobby' },
@@ -108,8 +152,9 @@ export const worlds: Record<WorldId, World> = {
     detail: { pl: 'Strefa spotkań', en: 'Social hub' },
   },
 }
-export const worldOrder: WorldId[] = ['racing', 'arena', 'obby', 'frisbee', 'lobby', 'duel']
+export const worldOrder: WorldId[] = ['garden', 'pets', 'tycoon', 'racing', 'arena', 'obby', 'frisbee', 'lobby', 'duel']
 export const gameIds: WorldKind[] = ['lobby', 'obby', 'arena', 'frisbee', 'racing']
+export const soloGameIds: WorldId[] = ['duel', 'garden', 'pets', 'tycoon']
 export const socialWorldIds = gameIds.filter((id) => worlds[id].multiplayer)
 export function cleanRoom(raw: string) {
   return raw
@@ -122,6 +167,11 @@ export function cleanRoom(raw: string) {
 export function roomWorld(room: string): WorldKind {
   const prefix = cleanRoom(room).split('-')[0]
   return gameIds.find((id) => worlds[id].room!.split('-')[0] === prefix) ?? 'lobby'
+}
+export function roomGame(room: string): WorldId {
+  const prefix = cleanRoom(room).split('-')[0]
+  const all = Object.values(worlds)
+  return all.find((w) => w.room?.split('-')[0] === prefix)?.id ?? 'lobby'
 }
 export function defaultRoom(id: WorldKind) {
   return worlds[id].room!

@@ -13,6 +13,7 @@ import {
   Play,
   RefreshCw,
   Shirt,
+  Sparkles,
   Trophy,
   Users,
   Zap,
@@ -37,6 +38,8 @@ interface HomeBentoViewProps {
   onEnterWorld: (world: WorldKind, roomId: string) => void
   /** Launches Blok Brawl (the 2D PvP duel that lives outside the 3D world registry). */
   onOpenDuel?: () => void
+  /** Launches one of the 2D solo worlds (garden / pets / tycoon). */
+  onOpenSolo?: (view: 'garden' | 'pets' | 'tycoon') => void
   onOpenAvatar: () => void
   onOpenProfile?: () => void
   onClaimQuest: (questId: QuestDef['id']) => void
@@ -44,9 +47,11 @@ interface HomeBentoViewProps {
 }
 
 interface WorldCardSpec {
-  id: WorldPreviewKey | 'duel'
+  id: WorldPreviewKey | 'duel' | 'garden' | 'pets' | 'tycoon'
   worldKind?: WorldKind
   roomId?: string
+  soloView?: 'garden' | 'pets' | 'tycoon'
+  badge?: string
   /** Static cover for cards without a live 3D thumbnail (Blok Brawl). */
   cover?: string
   titlePl: string
@@ -58,7 +63,55 @@ interface WorldCardSpec {
   fallbackBg: string
 }
 
+/** Static covers keep the launcher rich when WebGL thumbnails are unavailable. */
+const STATIC_COVERS: Partial<Record<WorldPreviewKey, string>> = {
+  lobby: '/worlds/lobby.webp',
+  obby: '/worlds/obby.webp',
+  arena: '/worlds/arena.webp',
+  frisbee: '/worlds/frisbee.webp',
+  racing: '/worlds/kart.webp',
+}
+
 const WORLD_CARDS: WorldCardSpec[] = [
+  {
+    id: 'garden',
+    soloView: 'garden',
+    cover: '/worlds/garden.webp',
+    titlePl: 'Fresh Garden',
+    titleEn: 'Fresh Garden',
+    tagPl: 'Sadź · Podlewaj · Zbieraj',
+    tagEn: 'Plant · Water · Harvest',
+    live: true,
+    accent: '#4ADE80',
+    badge: 'NOWE',
+    fallbackBg: 'linear-gradient(135deg, #052E16 0%, #22C55E 100%)',
+  },
+  {
+    id: 'pets',
+    soloView: 'pets',
+    cover: '/worlds/pets.webp',
+    titlePl: 'Pet Legends',
+    titleEn: 'Pet Legends',
+    tagPl: '12 pupili · 5 rzadkości',
+    tagEn: '12 pets · 5 rarities',
+    live: true,
+    accent: '#C4B5FD',
+    badge: 'NOWE',
+    fallbackBg: 'linear-gradient(135deg, #2E1065 0%, #A855F7 100%)',
+  },
+  {
+    id: 'tycoon',
+    soloView: 'tycoon',
+    cover: '/worlds/tycoon.webp',
+    titlePl: 'Bloxy Tycoon',
+    titleEn: 'Bloxy Tycoon',
+    tagPl: '7 maszyn · Prestige',
+    tagEn: '7 machines · Prestige',
+    live: true,
+    accent: '#FBBF24',
+    badge: 'NOWE',
+    fallbackBg: 'linear-gradient(135deg, #3B2308 0%, #F59E0B 100%)',
+  },
   {
     id: 'lobby',
     worldKind: 'lobby',
@@ -143,6 +196,7 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
   onOpenPrivateRoom,
   onEnterWorld,
   onOpenDuel,
+  onOpenSolo,
   onOpenAvatar,
   onOpenProfile,
   onClaimQuest,
@@ -220,7 +274,7 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
   const isFeaturedObby = featured === 'obby'
   const isFeaturedArena = featured === 'arena'
   const isFeaturedFrisbee = featured === 'frisbee'
-  const featuredThumb = thumbs[featured]
+  const featuredThumb = thumbs[featured] ?? STATIC_COVERS[featured]
 
   const launchWorld = (world: WorldKind, roomId: string) => {
     onEnterWorld(world, roomId)
@@ -556,7 +610,7 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {filteredWorlds.map((world) => {
-              const thumb = world.cover ?? thumbs[world.id as WorldPreviewKey]
+              const thumb = world.cover ?? thumbs[world.id as WorldPreviewKey] ?? STATIC_COVERS[world.id as WorldPreviewKey]
               const title = lang === 'pl' ? world.titlePl : world.titleEn
               const tag = lang === 'pl' ? world.tagPl : world.tagEn
               const worldOnlineCount =
@@ -575,7 +629,8 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
                   key={world.id}
                   onClick={() => {
                     if (!world.live) return
-                    if (world.id === 'duel') onOpenDuel?.()
+                    if (world.soloView) onOpenSolo?.(world.soloView)
+                    else if (world.id === 'duel') onOpenDuel?.()
                     else if (world.worldKind && world.roomId) launchWorld(world.worldKind, world.roomId)
                   }}
                   role={world.live ? 'button' : undefined}
@@ -583,7 +638,8 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
                   onKeyDown={(e) => {
                     if (!world.live || (e.key !== 'Enter' && e.key !== ' ')) return
                     e.preventDefault()
-                    if (world.id === 'duel') onOpenDuel?.()
+                    if (world.soloView) onOpenSolo?.(world.soloView)
+                    else if (world.id === 'duel') onOpenDuel?.()
                     else if (world.worldKind && world.roomId) launchWorld(world.worldKind, world.roomId)
                   }}
                   className={`group relative flex flex-col overflow-hidden rounded-xl border transition-all duration-200 ${
@@ -622,11 +678,19 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
                     />
 
                     {/* Subtle top-left status pill */}
-                    <div className="absolute left-2.5 top-2.5">
+                    <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 rounded-md bg-slate-950/70 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300 backdrop-blur-md border border-emerald-400/25">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                         LIVE
                       </span>
+                      {world.badge && (
+                        <span
+                          className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-black tracking-wide text-slate-950 shadow-sm"
+                          style={{ background: world.accent }}
+                        >
+                          {world.badge}
+                        </span>
+                      )}
                     </div>
 
                     {/* Clean hover Play action button */}
@@ -635,14 +699,25 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
                         className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold shadow-lg transition-all duration-200 sm:opacity-0 sm:translate-y-1 group-hover:opacity-100 group-hover:translate-y-0"
                         style={{
                           background:
-                            world.id === 'frisbee'
-                              ? 'linear-gradient(135deg, #F97316, #FACC15)'
-                              : world.id === 'arena'
-                                ? 'linear-gradient(135deg, #22D3EE, #F97316)'
-                                : world.id === 'obby'
-                                  ? '#F59E0B'
-                                  : '#0EA5E9',
-                          color: world.id === 'obby' || world.id === 'arena' || world.id === 'frisbee' ? '#0F172A' : '#FFFFFF',
+                            world.soloView === 'garden'
+                              ? 'linear-gradient(135deg, #4ADE80, #16A34A)'
+                              : world.soloView === 'pets'
+                                ? 'linear-gradient(135deg, #C4B5FD, #8B5CF6)'
+                                : world.soloView === 'tycoon'
+                                  ? 'linear-gradient(135deg, #FBBF24, #F59E0B)'
+                                  : world.id === 'frisbee'
+                                    ? 'linear-gradient(135deg, #F97316, #FACC15)'
+                                    : world.id === 'arena'
+                                      ? 'linear-gradient(135deg, #22D3EE, #F97316)'
+                                      : world.id === 'obby'
+                                        ? '#F59E0B'
+                                        : '#0EA5E9',
+                          color:
+                            world.soloView === 'pets'
+                              ? '#1E1B4B'
+                              : world.id === 'obby' || world.id === 'arena' || world.id === 'frisbee' || Boolean(world.soloView)
+                                ? '#0F172A'
+                                : '#FFFFFF',
                         }}
                       >
                         <Play className="h-3 w-3 fill-current" />
@@ -670,7 +745,12 @@ export const HomeBentoView: React.FC<HomeBentoViewProps> = ({
 
                     {/* Real live stats row */}
                     <div className="flex items-center justify-between gap-2 font-mono text-[11px] font-bold" style={{ color: tokens.textSecondary }}>
-                      {world.id === 'duel' ? (
+                      {world.soloView ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] opacity-85">
+                          <Sparkles className="h-3 w-3" style={{ color: world.accent }} />
+                          {lang === 'pl' ? 'Solo · postęp lokalny' : 'Solo · local progress'}
+                        </span>
+                      ) : world.id === 'duel' ? (
                         <span className="inline-flex items-center gap-1 text-[10px] opacity-80">
                           <Users className="h-3 w-3 text-sky-400" />
                           {lang === 'pl' ? 'Pojedynek na kod pokoju' : 'Room-code duel'}
