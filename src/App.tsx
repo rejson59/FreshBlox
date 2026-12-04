@@ -92,10 +92,20 @@ const HomeBentoView = React.lazy(() =>
   import('./components/lobby/HomeBentoView').then((m) => ({ default: m.HomeBentoView })),
 )
 const BlokBrawl = React.lazy(() => import('./games/brawl/BlokBrawl'))
+const GuestArcade = React.lazy(() =>
+  import('./components/lobby/GuestArcade').then((m) => ({ default: m.GuestArcade })),
+)
+const FreshGarden = React.lazy(() => import('./games/garden/FreshGarden'))
+const PetLegends = React.lazy(() => import('./games/pets/PetLegends'))
+const BloxyTycoon = React.lazy(() => import('./games/tycoon/BloxyTycoon'))
 
 type AppView =
   | 'home'
+  | 'arcade'
   | 'duel'
+  | 'garden'
+  | 'pets'
+  | 'tycoon'
   | 'world'
   | 'obby'
   | 'arena'
@@ -110,13 +120,26 @@ type AppView =
 const worldView = (id: WorldKind): AppView => (id === 'lobby' ? 'world' : id)
 const viewWorld = (view: AppView): WorldKind | null =>
   view === 'world' ? 'lobby' : gameIds.includes(view as WorldKind) ? (view as WorldKind) : null
+const SOLO_SLUGS: Record<string, AppView> = {
+  duel: 'duel',
+  garden: 'garden',
+  pets: 'pets',
+  tycoon: 'tycoon',
+}
 function getInitialLaunchFromUrl(): { view: AppView; roomId: string; hasInvite: boolean } {
   const params = new URLSearchParams(window.location.search)
   const slug = params.get('world')?.toLowerCase()
-  if (slug === 'duel' || window.location.hash === '#duel')
-    return { view: 'duel', roomId: 'BRAWL-1', hasInvite: false }
-  const requested = (slug === 'parkour' ? 'obby' : slug) as WorldKind
+  const hash = window.location.hash.replace('#', '').toLowerCase()
+  const solo = SOLO_SLUGS[slug ?? ''] ?? SOLO_SLUGS[hash]
+  if (solo) return { view: solo, roomId: solo === 'duel' ? 'BRAWL-1' : 'SOLO-1', hasInvite: false }
   const room = cleanRoom(params.get('room') ?? '')
+  // room codes for solo games: GARDEN-1, PETS-1, TYCOON-1, BRAWL-1
+  const prefix = room.split('-')[0]
+  if (prefix === 'GARDEN') return { view: 'garden', roomId: room, hasInvite: true }
+  if (prefix === 'PETS') return { view: 'pets', roomId: room, hasInvite: true }
+  if (prefix === 'TYCOON') return { view: 'tycoon', roomId: room, hasInvite: true }
+  if (prefix === 'BRAWL') return { view: 'duel', roomId: room, hasInvite: true }
+  const requested = (slug === 'parkour' ? 'obby' : slug) as WorldKind
   if (!room && !gameIds.includes(requested))
     return { view: 'home', roomId: 'PUBLIC-1', hasInvite: false }
   const world = gameIds.includes(requested) ? requested : roomWorld(room)
@@ -416,6 +439,18 @@ export function App() {
   // Guest practice never receives the account profile, network channels, purchases or rewards.
   if (!authUser && view === 'duel')
     return <BlokBrawl lang={lang} name={null} theme={mode} onBack={returnToHub} />
+  if (!authUser && view === 'arcade')
+    return (
+      <GuestArcade
+        lang={lang}
+        onPlay={(game) => setView(game)}
+        onSignIn={() => setView('home')}
+        onToggleLang={toggleLang}
+      />
+    )
+  if (!authUser && view === 'garden') return <FreshGarden lang={lang} onBack={returnToHub} />
+  if (!authUser && view === 'pets') return <PetLegends lang={lang} onBack={returnToHub} />
+  if (!authUser && view === 'tycoon') return <BloxyTycoon lang={lang} onBack={returnToHub} />
   if (!authUser && view === 'racing')
     return (
       <RacingWorld
@@ -454,12 +489,17 @@ export function App() {
             <a className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black" href="/?room=OBBY-1">
               Parkour
             </a>
-            <button
-              type="button"
-              className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black"
-              onClick={() => setView('duel')}
-            >
+            <button type="button" className="rounded-lg bg-sky-400 px-4 py-2 font-bold text-black" onClick={() => setView('duel')}>
               Blok Brawl
+            </button>
+            <button type="button" className="rounded-lg bg-emerald-400 px-4 py-2 font-bold text-black" onClick={() => setView('garden')}>
+              🌻 Fresh Garden
+            </button>
+            <button type="button" className="rounded-lg bg-purple-400 px-4 py-2 font-bold text-black" onClick={() => setView('pets')}>
+              🐾 Pet Legends
+            </button>
+            <button type="button" className="rounded-lg bg-amber-400 px-4 py-2 font-bold text-black" onClick={() => setView('tycoon')}>
+              🏭 Bloxy Tycoon
             </button>
           </div>
         </div>
@@ -472,6 +512,7 @@ export function App() {
         mode={mode}
         lang={lang}
         pendingInviteRoom={privateJoinCode || (viewWorld(view) ? activeRoomId : null)}
+        onGuestPlay={() => setView('arcade')}
         onChangeMode={setMode}
         onToggleLang={toggleLang}
         onCheckDeviceAllowed={checkDeviceRegistrationAllowed}
@@ -488,6 +529,7 @@ export function App() {
       setActiveRoomId(roomId || defaultRoom(world))
       if (isTouchMobileDevice()) enterGameFullscreenLandscape()
     } else if (isIn3DGame) exitGameFullscreen()
+    if (SOLO_SLUGS[nextView]) exitGameFullscreen()
     setView(nextView)
   }
   const handleEnterWorld = (world: WorldKind, roomId: string) => {
@@ -645,6 +687,9 @@ export function App() {
   // Fullscreen 3D World Mode (zero shell chrome — 100% gameplay viewport)
   if (view === 'duel')
     return <BlokBrawl lang={lang} name={profile.username} theme={mode} onBack={returnToHub} />
+  if (view === 'garden') return <FreshGarden lang={lang} onBack={returnToHub} />
+  if (view === 'pets') return <PetLegends lang={lang} onBack={returnToHub} />
+  if (view === 'tycoon') return <BloxyTycoon lang={lang} onBack={returnToHub} />
 
   if (isIn3DGame) {
     return (
@@ -1212,6 +1257,7 @@ export function App() {
               onOpenPrivateRoom={handleOpenPrivateRoom}
               onEnterWorld={handleEnterWorld}
               onOpenDuel={() => navigateView('duel')}
+              onOpenSolo={(solo) => navigateView(solo)}
               onOpenAvatar={() => navigateView('avatar')}
               onOpenProfile={() => navigateView('social')}
               onClaimQuest={claimQuest}

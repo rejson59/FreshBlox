@@ -1,17 +1,21 @@
 # FreshBlox
 
-Przeglądarkowy salon gier i kreator torów PL/EN. Ta gałąź rozwija kod wydania `86388b9` (lobby 3D, Parkour 500, Portal Arena, Frisbee King, Turbo Kart, konta i społeczność), zamiast zaczynać od pustego `main`.
+Przeglądarkowy salon gier PL/EN: światy 3D (lobby, Parkour 500, Portal Arena, Frisbee King, Turbo Kart), gry 2D (Blok Brawl, Fresh Garden, Pet Legends, Bloxy Tycoon), konta i społeczność. Wersja 0.3 dodaje trzy gry solo w stylu Robloxowych hitów (Grow a Garden, Pet Simulator, tycoon) dostępne także bez logowania.
 
 ## Start lokalny
 
-Node **22.18+**, npm. Do Blok Brawl, Parkour i treningowego Turbo Kart **nie potrzebujesz kluczy ani bazy**; launcher, Lobby 3D, Arena, Frisbee i funkcje kont wymagają logowania (Supabase).
+Node **22.18+**, npm. Do Blok Brawl, Parkour, treningowego Turbo Kart oraz trzech gier solo (Fresh Garden, Pet Legends, Bloxy Tycoon) **nie potrzebujesz kluczy ani bazy**; launcher, Lobby 3D, Arena, Frisbee i funkcje kont wymagają logowania (Supabase). Niezalogowany gracz może wejść do **arkady gościa** przyciskiem „Graj” na ekranie logowania.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-- `/` — ekran logowania, a po zalogowaniu launcher: hero z wybranym światem, karty światów (Lobby Główne, Parkour, Portal Arena, Frisbee King, Turbo Kart, Blok Brawl), zadania, ranking i karta gracza. Wyszukiwarka i kod pokoju w górnym pasku korzystają z rejestru `src/data/worlds.ts`. Wybór języka pozostaje w tej przeglądarce na urządzeniu.
+- `/` — ekran logowania z wejściem do arkady gościa, a po zalogowaniu launcher: hero z wybranym światem, karty światów (Fresh Garden, Pet Legends, Bloxy Tycoon, Lobby Główne, Parkour, Portal Arena, Frisbee King, Turbo Kart, Blok Brawl), zadania, ranking i karta gracza. Wyszukiwarka i kod pokoju w górnym pasku korzystają z rejestru `src/data/worlds.ts`. Wybór języka pozostaje w tej przeglądarce na urządzeniu.
+- `/?world=garden` — **Fresh Garden** (🌻): sadzenie, podlewanie (×2 wzrost), zbiory, pogoda (deszcz ×1.6, złota godzina +50% sprzedaży), 6 roślin, ulepszenia grządek/szybkości/konewki i poziomy XP.
+- `/?world=pets` — **Pet Legends** (🐾): 4 jaja, 12 pupili w 5 rzadkościach, ekipa 3 pupili, pasywny dochód, sprzedaż duplikatów i ulepszanie szczęścia.
+- `/?world=tycoon` — **Bloxy Tycoon** (🏭): klikacz, 7 maszyn, auto-klik i boost ×2, prestige z trwałym mnożnikiem.
+- Postęp gier solo zapisuje się w `localStorage` (`freshblox.hub.gardenSave` / `petsSave` / `tycoonSave`) i nalicza dochód offline do 8 godzin.
 - `/#duel` — Blok Brawl: pojedynek 1 na 1 na kurczącej się platformie, z botem lub po kodzie pokoju (`BRAWL-XXXX`), dostępny także bez logowania. Strzałki/WASD do ruchu, spacja do dashu.
 - `/?world=parkour` lub starszy link `/?room=OBBY-1` — 500 różnych etapów w pięciu światach. Po każdym setnym etapie przejdź przez portal; piąty jest metą. Postęp gościa zapisuje się lokalnie, bez waluty i nagród konta. [ i ] wybierają odblokowane etapy, R przywraca punkt kontrolny; menu zawiera mapę światów.
 - `/?room=KART-1` — wyścig z trzema botami (WebGL 2); w sesji gościa bez waluty, XP i sieciowej obecności. Wyszukiwarka kodu w launcherze i linki korzystają z tego samego rejestru (`src/data/worlds.ts`). Lobby, Arena, Frisbee, wiadomości, drużyny, klany i narzędzia administracyjne nadal wymagają logowania.
@@ -36,6 +40,7 @@ npm test                         # modele toru, kody, uprawnienia i transakcje w
 npm run build                    # TypeScript + bundlowanie produkcyjne
 npx playwright install chromium  # jednorazowo, dla testów przeglądarkowych
 npm run test:e2e                  # landing gościa, Blok Brawl, KART-1, Parkour
+# tests/sims.test.mjs pokrywa ekonomię i determinizm Fresh Garden, Pet Legends i Bloxy Tycoon
 ```
 
 Testy nie wymagają dostępu do produkcji. Launcher renderuje miniatury światów na żywo (WebGL; bez niego pokazuje gradienty), a silniki gier 3D są ładowane na żądanie. Kod kreatora torów i gry Skyline Rush z poprzedniego katalogu (`src/studio/`) nie ma już wejścia w menu. Podgląd ani testy nie publikują nic na Vercelu ani w Supabase.

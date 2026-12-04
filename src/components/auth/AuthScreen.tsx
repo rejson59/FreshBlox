@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   Flag,
+  Gamepad2,
   Globe,
   Loader2,
   Lock,
@@ -31,6 +32,8 @@ interface AuthScreenProps {
   onChangeMode: (next: ThemeMode) => void
   onToggleLang: () => void
   onCheckDeviceAllowed: () => Promise<boolean>
+  /** Opens the guest arcade — solo 2D games playable without an account. */
+  onGuestPlay?: () => void
   onSignIn: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>
   onSignUp: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>
 }
@@ -118,6 +121,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   onChangeMode,
   onToggleLang,
   onCheckDeviceAllowed,
+  onGuestPlay,
   onSignIn,
   onSignUp,
 }) => {
@@ -559,6 +563,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     <span>{tab === 'login' ? t.submitLogin : t.submitRegister}</span>
                   </button>
                 </form>
+              )}
+
+              {onGuestPlay && (
+                <div className="mt-4 rounded-xl border p-3" style={{ borderColor: `${ARCTIC_SKY.skyMain}33`, background: tokens.badgeBg }}>
+                  <div className="flex items-center gap-2">
+                    <Gamepad2 className="h-4 w-4 shrink-0" style={{ color: ARCTIC_SKY.skyMain }} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-extrabold" style={{ color: tokens.textPrimary }}>
+                        {lang === 'pl' ? 'Chcesz tylko pograć?' : 'Just want to play?'}
+                      </div>
+                      <div className="text-[10px]" style={{ color: tokens.textSecondary }}>
+                        {lang === 'pl' ? '3 gry solo działają bez konta.' : '3 solo games work without an account.'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onGuestPlay}
+                      className="shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-black text-slate-950 transition hover:brightness-110"
+                      style={{ background: ARCTIC_SKY.skyMain }}
+                    >
+                      {lang === 'pl' ? 'Graj' : 'Play'}
+                    </button>
+                  </div>
+                </div>
               )}
 
               {!(tab === 'register' && deviceLocked) && (
